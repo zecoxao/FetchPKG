@@ -26,6 +26,9 @@ internal sealed class DownloadStateStore
 
     public bool WasResumed { get; private init; }
 
+    /// <summary>Runs before each save, after the marks to save are taken: flushes the output file.</summary>
+    public Action? BeforeSave { get; set; }
+
     public static async Task<DownloadStateStore> OpenAsync(
         string outputPath,
         PackageManifest manifest,
@@ -244,6 +247,11 @@ internal sealed class DownloadStateStore
                     CompletedSegments = new HashSet<string>(_document.CompletedSegments, StringComparer.Ordinal)
                 };
                 _dirty = false;
+            }
+
+            if (BeforeSave is { } beforeSave)
+            {
+                await Task.Run(beforeSave, cancellationToken).ConfigureAwait(false);
             }
 
             await JsonSerializer.SerializeAsync(stream, snapshot, cancellationToken: cancellationToken)

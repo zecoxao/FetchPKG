@@ -20,7 +20,7 @@ By Senaxx (original Windows app). An app that downloads PS5 packages from Sony's
 ## Download
 
 - **Several part files at once:** "Files at once" sets how many parts download together.
-- **Connections per file:** each part gets its own connections (up to 256 in all).
+- **Connections per file:** each part gets its own connections (up to 64 across all downloads together).
 - **Change while running:** both settings apply to downloads that are already running.
 - **Start all:** Start starts every selected download at the same time.
 - **Network shares / any folder:** downloads straight to the folder you choose.

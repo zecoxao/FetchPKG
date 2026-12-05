@@ -34,6 +34,7 @@ public sealed class MainWindowViewModel : ViewModelBase
     public MainWindowViewModel(AppSettings settings)
     {
         _settings = settings;
+        KeepWithinConnectionCap(keepFiles: true); // saved values over the cap are lowered on load
         _tuning = new DownloadTuning(settings.MaxConnections, settings.SegmentSizeMiB * 1024L * 1024)
         {
             ParallelPieces = settings.ParallelParts,
@@ -176,6 +177,7 @@ public sealed class MainWindowViewModel : ViewModelBase
             var v = Math.Clamp((int)value, 1, 16);
             if (v == _settings.ParallelParts) return;
             _settings.ParallelParts = v;
+            KeepWithinConnectionCap(keepFiles: true);
             ApplyTuning();
             OnPropertyChanged();
         }
@@ -189,8 +191,34 @@ public sealed class MainWindowViewModel : ViewModelBase
             var v = Math.Clamp((int)value, 1, 32);
             if (v == _settings.MaxConnections) return;
             _settings.MaxConnections = v;
+            KeepWithinConnectionCap(keepFiles: false);
             ApplyTuning();
             OnPropertyChanged();
+        }
+    }
+
+    /// <summary>
+    /// When "files at once" × "connections per file" would pass the process-wide connection cap,
+    /// lowers the other box (not the one the user just changed) so the product stays within it.
+    /// </summary>
+    private void KeepWithinConnectionCap(bool keepFiles)
+    {
+        var files = _settings.ParallelParts;
+        var conns = _settings.MaxConnections;
+        if (files * conns <= PackageDownloader.MaxTotalConnections)
+        {
+            return;
+        }
+
+        if (keepFiles)
+        {
+            _settings.MaxConnections = Math.Max(1, PackageDownloader.MaxTotalConnections / Math.Max(1, files));
+            OnPropertyChanged(nameof(ConnectionsPerFile));
+        }
+        else
+        {
+            _settings.ParallelParts = Math.Max(1, PackageDownloader.MaxTotalConnections / Math.Max(1, conns));
+            OnPropertyChanged(nameof(FilesAtOnce));
         }
     }
 
@@ -257,7 +285,6 @@ public sealed class MainWindowViewModel : ViewModelBase
     {
         MaxConnections = Math.Clamp(_settings.MaxConnections, 1, 64),
         SegmentSizeBytes = Math.Clamp(_settings.SegmentSizeMiB, 1, 1024) * 1024L * 1024,
-        RetryCount = 3,
         UseSparseFile = _settings.UseSparseFiles,
         Resume = true,
         VerifyPieceHashes = _settings.VerifyHashes,
@@ -599,6 +626,6 @@ public sealed class MainWindowViewModel : ViewModelBase
 
         var connections = Jobs.Where(job => job.IsRunning).Sum(job => job.Pieces.Sum(piece => piece.ActiveSegments));
         var speed = Jobs.FirstOrDefault(job => job.Status == "Downloading")?.Speed ?? "—";
-        SummaryText = $"{running} running · {connections} connections · {speed}";
+        SummaryText = $"{running} running · {connections} of {PackageDownloader.MaxTotalConnections} connections · {speed}";
     }
 }

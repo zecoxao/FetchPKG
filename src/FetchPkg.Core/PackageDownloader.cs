@@ -67,6 +67,8 @@ public sealed class PackageDownloader
         }
 
         RandomAccess.SetLength(handle, manifest.OriginalFileSize);
+        // Segments marked done must be on disk before the state says so, or a resume skips lost bytes.
+        state.BeforeSave = () => RandomAccess.FlushToDisk(handle);
         if (!usableExistingFile)
         {
             await state.MarkOutputInitializedAsync(cancellationToken).ConfigureAwait(false);
@@ -174,13 +176,20 @@ public sealed class PackageDownloader
 
             if (failure is null && !cancellationToken.IsCancellationRequested)
             {
-                // Connections count per part file: files at once x connections per file in all.
+                // Connections count per part file: files at once x connections per file, and all
+                // downloads of the app together stay within MaxTotalConnections.
                 var perPiece = options.Tuning?.MaxConnections ?? options.MaxConnections;
                 var pieces = options.Tuning?.ParallelPieces ?? options.ParallelPieces;
                 var size = options.Tuning?.SegmentSizeBytes ?? options.SegmentSizeBytes;
                 var limit = Math.Min(MaxTotalConnections, perPiece * pieces);
-                while (running.Count < limit && queue.TryTake(size, pieces, perPiece, out var segment))
+                while (running.Count < limit && TryTakeConnection())
                 {
+                    if (!queue.TryTake(size, pieces, perPiece, out var segment))
+                    {
+                        ReleaseConnection();
+                        break;
+                    }
+
                     running.Add(DownloadOneSegmentAsync(segment, queue, handle, state, options, pause, reporter, linked.Token));
                 }
             }
@@ -213,8 +222,29 @@ public sealed class PackageDownloader
         cancellationToken.ThrowIfCancellationRequested();
     }
 
-    /// <summary>Upper bound on connections of one download, whatever files x connections asks for.</summary>
-    public const int MaxTotalConnections = 256;
+    /// <summary>Upper bound on open connections of all downloads in this process together.</summary>
+    public const int MaxTotalConnections = 64;
+
+    private static int s_openConnections;
+
+    /// <summary>Open connections of all downloads in this process.</summary>
+    public static int OpenConnections => Volatile.Read(ref s_openConnections);
+
+    private static bool TryTakeConnection()
+    {
+        if (Interlocked.Increment(ref s_openConnections) <= MaxTotalConnections)
+        {
+            return true;
+        }
+
+        Interlocked.Decrement(ref s_openConnections);
+        return false;
+    }
+
+    private static void ReleaseConnection() => Interlocked.Decrement(ref s_openConnections);
+
+    // A read that gets no byte for this long is a stalled connection: drop it and retry the segment.
+    internal static TimeSpan ReadStallTimeout { get; set; } = TimeSpan.FromSeconds(60);
 
     private async Task DownloadOneSegmentAsync(
         DownloadSegment segment,
@@ -243,6 +273,7 @@ public sealed class PackageDownloader
         finally
         {
             queue.Release(segment);
+            ReleaseConnection();
         }
     }
 
@@ -279,8 +310,9 @@ public sealed class PackageDownloader
             {
                 throw;
             }
-            catch (Exception ex) when (ex is HttpRequestException or IOException or InvalidDataException)
+            catch (Exception ex) when (ex is HttpRequestException or IOException or InvalidDataException or OperationCanceledException)
             {
+                // OperationCanceledException without the user's cancel is HttpClient's header timeout.
                 lastError = ex;
                 reporter.AdjustCompleted(-attemptBytes, segment.Piece.Index);
                 if (attempt == options.RetryCount)
@@ -288,7 +320,8 @@ public sealed class PackageDownloader
                     break;
                 }
 
-                var delay = TimeSpan.FromSeconds(Math.Min(8, Math.Pow(2, attempt - 1)));
+                // 1, 2, 4 ... 30 s: ten attempts ride out about four minutes of CDN or network trouble.
+                var delay = TimeSpan.FromSeconds(Math.Min(30, Math.Pow(2, attempt - 1)));
                 await Task.Delay(delay, cancellationToken).ConfigureAwait(false);
             }
         }
@@ -365,8 +398,21 @@ public sealed class PackageDownloader
                 var filled = 0;
                 while (filled < requested)
                 {
-                    var read = await input.ReadAsync(buffer.AsMemory(filled, requested - filled), cancellationToken)
-                        .ConfigureAwait(false);
+                    int read;
+                    using (var stall = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken))
+                    {
+                        stall.CancelAfter(ReadStallTimeout);
+                        try
+                        {
+                            read = await input.ReadAsync(buffer.AsMemory(filled, requested - filled), stall.Token)
+                                .ConfigureAwait(false);
+                        }
+                        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+                        {
+                            throw new IOException($"No data from {segment.Piece.Url.Host} for {ReadStallTimeout.TotalSeconds:0} s.");
+                        }
+                    }
+
                     if (read == 0)
                     {
                         ended = true;
@@ -423,7 +469,7 @@ public sealed class PackageDownloader
             }
 
             reporter.BeginCheck(piece.Index);
-            if (await VerifyPieceAsync(handle, piece, bytes => reporter.AddChecked(bytes, piece.Index), token)
+            if (await VerifyPieceAsync(handle, piece, pause, bytes => reporter.AddChecked(bytes, piece.Index), token)
                     .ConfigureAwait(false))
             {
                 reporter.EndCheck(piece.Index, PieceCheck.Verified);
@@ -440,6 +486,7 @@ public sealed class PackageDownloader
     private static async Task<bool> VerifyPieceAsync(
         SafeFileHandle handle,
         PackagePiece piece,
+        PauseTokenSource pause,
         Action<int> onBytes,
         CancellationToken cancellationToken)
     {
@@ -455,6 +502,7 @@ public sealed class PackageDownloader
             long readTotal = 0;
             while (readTotal < piece.Length)
             {
+                await pause.WaitWhilePausedAsync(cancellationToken).ConfigureAwait(false);
                 var requested = (int)Math.Min(buffer.Length, piece.Length - readTotal);
                 var read = await RandomAccess.ReadAsync(
                     handle,

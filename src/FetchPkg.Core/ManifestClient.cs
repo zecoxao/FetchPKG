@@ -105,11 +105,18 @@ public sealed class ManifestClient
             throw new InvalidDataException("The package manifest contains no pieces.");
         }
 
+        // One probe after another took a few seconds before a 50-part download started.
+        var probes = new ResourceProbe[drafts.Count];
+        await Parallel.ForEachAsync(
+            Enumerable.Range(0, drafts.Count),
+            new ParallelOptions { MaxDegreeOfParallelism = 8, CancellationToken = cancellationToken },
+            async (i, token) => probes[i] = await ProbeAsync(drafts[i].Url, token).ConfigureAwait(false)).ConfigureAwait(false);
+
         var pieces = new List<PackagePiece>(drafts.Count);
         long runningOffset = 0;
         foreach (var draft in drafts)
         {
-            var probe = await ProbeAsync(draft.Url, cancellationToken).ConfigureAwait(false);
+            var probe = probes[draft.Index];
             var length = draft.Length ?? probe.Length;
             if (length <= 0)
             {

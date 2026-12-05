@@ -20,13 +20,14 @@ public sealed record DownloadOptions
 {
     public int MaxConnections { get; init; } = 8;
     public long SegmentSizeBytes { get; init; } = 16L * 1024 * 1024;
-    public int RetryCount { get; init; } = 3;
+    public int RetryCount { get; init; } = 10;
     public bool UseSparseFile { get; init; } = true;
     public bool Resume { get; init; } = true;
     public bool VerifyPieceHashes { get; init; } = true;
     public bool IgnoreSslErrors { get; init; }
     public string? ProxyUrl { get; init; }
-    public TimeSpan RequestTimeout { get; init; } = TimeSpan.FromMinutes(10);
+    // Covers the response headers only (downloads read with ResponseHeadersRead); body stalls have their own limit.
+    public TimeSpan RequestTimeout { get; init; } = TimeSpan.FromMinutes(1);
     public int ParallelPieces { get; init; } = 1;
 
     /// <summary>When set, connections and segment size are read from it while the download runs.</summary>

@@ -51,7 +51,10 @@ public sealed class AppSettings
         {
             Directory.CreateDirectory(Path.GetDirectoryName(SettingsPath)!);
             var json = JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true });
-            File.WriteAllText(SettingsPath, json);
+            // Temp file, then rename: a crash mid-write must not leave a broken file that Load resets.
+            var temp = SettingsPath + ".tmp";
+            File.WriteAllText(temp, json);
+            File.Move(temp, SettingsPath, overwrite: true);
         }
         catch
         {

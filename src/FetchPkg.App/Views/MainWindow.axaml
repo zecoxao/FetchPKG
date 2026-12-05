@@ -116,7 +116,7 @@
                                    Value="{Binding FilesAtOnce, Mode=TwoWay}" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center"
-                            ToolTip.Tip="Connections for each part file. Files × connections run in all (at most 256).">
+                            ToolTip.Tip="Connections for each part file. Files × connections run in all, at most 64 for all downloads together.">
                     <TextBlock Classes="muted" Text="Connections per file" VerticalAlignment="Center" />
                     <NumericUpDown Width="110" Minimum="1" Maximum="32" Increment="1" FormatString="0"
                                    Value="{Binding ConnectionsPerFile, Mode=TwoWay}" />

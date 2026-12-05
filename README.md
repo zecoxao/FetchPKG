@@ -15,7 +15,7 @@ repository is the cross-platform port, built on [Avalonia UI](https://avaloniaui
 - One interface for Windows, Linux and macOS, in a light and a dark theme.
 - Package queue with pause, resume, cancel, retry status, speed and ETA.
 - Several part files downloaded at once ("Files at once"), each with its own
-  connections ("Connections per file") — up to 256 connections in all.
+  connections ("Connections per file") — up to 64 connections across all downloads.
 - Parallel HTTP range downloading inside large manifest pieces.
 - Both settings apply live to downloads that are already running.
 - SHA-1 and SHA-256 verification of manifest pieces, in parallel, with a visible
