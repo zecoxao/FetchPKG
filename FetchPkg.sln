@@ -9,6 +9,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FetchPkg.Core", "src\FetchP
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FetchPkg.App", "src\FetchPkg.App\FetchPkg.App.csproj", "{6DB32D97-673E-463B-80AA-3EBDC2001C92}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FetchPkg.Cli", "src\FetchPkg.Cli\FetchPkg.Cli.csproj", "{0F5E5857-E3CE-454B-8DD0-FD49E47E83E3}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -26,9 +28,14 @@ Global
 		{6DB32D97-673E-463B-80AA-3EBDC2001C92}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{6DB32D97-673E-463B-80AA-3EBDC2001C92}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{6DB32D97-673E-463B-80AA-3EBDC2001C92}.Release|Any CPU.Build.0 = Release|Any CPU
+		{0F5E5857-E3CE-454B-8DD0-FD49E47E83E3}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{0F5E5857-E3CE-454B-8DD0-FD49E47E83E3}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{0F5E5857-E3CE-454B-8DD0-FD49E47E83E3}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{0F5E5857-E3CE-454B-8DD0-FD49E47E83E3}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{7ED4AD0E-76C8-4707-ABB2-36E96BD602AE} = {9D4B3E27-E205-48A2-88A0-0363CAFA10AD}
 		{6DB32D97-673E-463B-80AA-3EBDC2001C92} = {9D4B3E27-E205-48A2-88A0-0363CAFA10AD}
+		{0F5E5857-E3CE-454B-8DD0-FD49E47E83E3} = {9D4B3E27-E205-48A2-88A0-0363CAFA10AD}
 	EndGlobalSection
 EndGlobal

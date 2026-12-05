@@ -12,7 +12,8 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 ALL_RIDS=(win-x64 win-arm64 linux-x64 linux-arm64 osx-x64 osx-arm64)
-PROJECT=src/FetchPkg.App/FetchPkg.App.csproj
+# The GUI (FetchPkg) and the console tool (fetchpkg) are published side by side.
+PROJECTS=(src/FetchPkg.App/FetchPkg.App.csproj src/FetchPkg.Cli/FetchPkg.Cli.csproj)
 
 case "${1:-host}" in
   all) RIDS=("${ALL_RIDS[@]}") ;;
@@ -22,11 +23,13 @@ esac
 
 for rid in "${RIDS[@]}"; do
   echo "==> Publishing $rid"
-  dotnet publish "$PROJECT" -c Release -r "$rid" --self-contained true \
-    -p:PublishSingleFile=true \
-    -p:IncludeNativeLibrariesForSelfExtract=true \
-    -p:EnableCompressionInSingleFile=true \
-    -p:DebugType=embedded \
-    -o "publish/$rid"
-  echo "    -> publish/$rid"
+  for project in "${PROJECTS[@]}"; do
+    dotnet publish "$project" -c Release -r "$rid" --self-contained true \
+      -p:PublishSingleFile=true \
+      -p:IncludeNativeLibrariesForSelfExtract=true \
+      -p:EnableCompressionInSingleFile=true \
+      -p:DebugType=embedded \
+      -o "publish/$rid"
+  done
+  echo "    -> publish/$rid  (FetchPkg GUI + fetchpkg CLI)"
 done

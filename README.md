@@ -9,6 +9,8 @@ single-PKG URLs when no JSON manifest exists.
 FetchPKG runs on **Windows, Linux and macOS** (Intel and Apple Silicon) from a
 single codebase. It began as a Windows Forms application by **Senaxx**; this
 repository is the cross-platform port, built on [Avalonia UI](https://avaloniaui.net/).
+It ships as both a **desktop GUI** and a **command-line tool** (`fetchpkg`) that
+shares the same download engine and shows an axel-style live progress display.
 
 ## Implemented features
 
@@ -97,6 +99,41 @@ publish.cmd win-arm64        :: another runtime
    Existing completed files are not overwritten; a numbered name is used unless a matching
    resume-state file is present.
 
+## Command line (`fetchpkg`)
+
+For scripting or headless machines, the `fetchpkg` console tool downloads a
+multi-part package straight from its manifest, merging the parts into one `.pkg`,
+and shows a live axel-style progress display: an overall bar plus a bar for each
+part file being fetched, with speed, ETA and the connection count. On a terminal
+it redraws in place; when the output is redirected it prints periodic status lines.
+
+```sh
+# the JSON manifest is fed straight to the downloader
+fetchpkg -j https://.../your-update.json
+
+# concurrent connections per part (-c) and how many parts at once (-d)
+fetchpkg -j https://.../your-update.json -c 8 -d 4 -o ~/Downloads
+
+# the URL may also be given positionally
+fetchpkg https://.../your-update_sc.pkg
+```
+
+| Option | Meaning | Default |
+| --- | --- | --- |
+| `-j, --json <url>` | Sony JSON manifest (or `_sc.pkg` / direct `.pkg`) URL. | — |
+| `-c, --connections <n>` | Concurrent connections per part file. | 8 |
+| `-d, --downloads <n>` | Part files downloaded at the same time. | 4 |
+| `-o, --output <path>` | Output file, or a directory to save into. | manifest name, current folder |
+| `--segment <MiB>` | Range size each connection pulls at a time. | 16 |
+| `--no-verify` | Skip the SHA hash check after downloading. | off |
+| `-k, --insecure` | Ignore TLS certificate errors (unsafe). | off |
+| `--proxy <url>` | Route requests through an HTTP/HTTPS proxy. | — |
+
+`connections × downloads` is capped at 64 across the whole run. Press **Ctrl+C**
+at any time and re-run the same command to resume where it stopped. Run it from
+source with `dotnet run --project src/FetchPkg.Cli -- -j <url>`, or publish a
+self-contained `fetchpkg` binary with `./publish.sh` (it is built next to the GUI).
+
 ## Where it keeps things
 
 - Settings and link history:
@@ -111,6 +148,7 @@ publish.cmd win-arm64        :: another runtime
 - `src/FetchPkg.Core` — the platform-independent download engine (manifests, parallel range
   downloads, hashing, resume). Targets `net8.0` and has no UI dependency.
 - `src/FetchPkg.App` — the Avalonia UI (Windows, Linux, macOS).
+- `src/FetchPkg.Cli` — the `fetchpkg` console tool with the live progress display.
 
 ## Notes
 
