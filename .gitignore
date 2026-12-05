@@ -1,0 +1,19 @@
+# Build output
+bin/
+obj/
+publish/
+artifacts/
+
+# .NET / Rider / VS
+*.user
+*.suo
+.vs/
+.idea/
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.binlog

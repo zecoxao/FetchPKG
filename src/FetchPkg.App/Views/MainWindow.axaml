@@ -1,0 +1,233 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:FetchPkg.App.ViewModels"
+        xmlns:ctrl="using:FetchPkg.App.Controls"
+        x:Class="FetchPkg.App.Views.MainWindow"
+        x:CompileBindings="False"
+        Width="1320" Height="820"
+        MinWidth="960" MinHeight="600"
+        WindowStartupLocation="CenterScreen"
+        Icon="/Assets/app.ico"
+        Title="FetchPkg">
+
+    <Grid RowDefinitions="Auto,Auto,Auto,Auto,*,Auto">
+
+        <!-- Header -->
+        <Border Grid.Row="0" Classes="band" Padding="18,8">
+            <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <Image Source="/Assets/app.png" Width="30" Height="30" VerticalAlignment="Center" />
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Classes="logo" Text="Fetch" />
+                        <TextBlock Classes="logo" Text="Pkg" Foreground="{DynamicResource FetchAccentBrush}" />
+                    </StackPanel>
+                    <Menu VerticalAlignment="Center" Margin="12,0,0,0">
+                        <MenuItem Header="_File">
+                            <MenuItem Header="_Add download from URL" Click="OnMenuFocusUrl" />
+                            <MenuItem Header="Change output _folder…" Click="OnBrowseOutput" />
+                            <Separator />
+                            <MenuItem Header="E_xit" Click="OnMenuExit" />
+                        </MenuItem>
+                        <MenuItem Header="_Edit">
+                            <MenuItem Header="_Remove selected" Click="OnRemove" />
+                            <MenuItem Header="_Clear completed" Click="OnClearCompleted" />
+                            <MenuItem Header="Select _all" Click="OnSelectAll" />
+                        </MenuItem>
+                        <MenuItem Header="_View">
+                            <MenuItem Header="_List of parts" Click="OnViewList" />
+                            <MenuItem Header="Part _map" Click="OnViewMap" />
+                            <Separator />
+                            <MenuItem Header="L_ight theme" Click="OnThemeLight" />
+                            <MenuItem Header="_Dark theme" Click="OnThemeDark" />
+                        </MenuItem>
+                        <MenuItem Header="_Tools">
+                            <MenuItem Header="_PROSPEROPatches…" Click="OnOpenProspero" />
+                            <MenuItem Header="_Open output folder" Click="OnOpenOutputFolder" />
+                        </MenuItem>
+                        <MenuItem Header="_Help">
+                            <MenuItem Header="_Project page" Click="OnOpenProject" />
+                        </MenuItem>
+                    </Menu>
+                </StackPanel>
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <Button Classes="iconbtn" Content="Light" Click="OnThemeLight"
+                            Classes.toggleOn="{Binding !IsDark}" />
+                    <Button Classes="iconbtn" Content="Dark" Click="OnThemeDark"
+                            Classes.toggleOn="{Binding IsDark}" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Address row -->
+        <Border Grid.Row="1" Classes="band" Padding="18,10">
+            <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto" VerticalAlignment="Center">
+                <TextBox Grid.Column="0" x:Name="UrlInput" VerticalAlignment="Center"
+                         Text="{Binding UrlText, Mode=TwoWay}"
+                         Watermark="Paste a manifest (.json) or PKG URL, then press Enter"
+                         KeyDown="OnUrlKeyDown" />
+                <Button Grid.Column="1" Classes="iconbtn" Margin="8,0,0,0" Content="Recent ▾">
+                    <Button.Flyout>
+                        <Flyout>
+                            <StackPanel Width="420" Spacing="4">
+                                <TextBlock Classes="muted" Text="Recent links" Margin="4,2" />
+                                <ListBox x:Name="HistoryList" ItemsSource="{Binding RecentUrls}"
+                                         MaxHeight="220" SelectionChanged="OnHistoryPicked" />
+                                <Button Content="Clear history" HorizontalAlignment="Left" Click="OnClearHistory" />
+                            </StackPanel>
+                        </Flyout>
+                    </Button.Flyout>
+                </Button>
+                <Button Grid.Column="2" Classes="iconbtn" Margin="8,0,0,0"
+                        Content="{Binding OutputButtonText}" Click="OnBrowseOutput"
+                        ToolTip.Tip="Choose the folder new downloads are saved to." />
+                <Button Grid.Column="3" Classes="tool" Margin="8,0,0,0" Content="PROSPEROPatches" Click="OnOpenProspero" />
+                <Button Grid.Column="4" Classes="tool accent" Margin="8,0,0,0" Content="Add download" Click="OnAdd" />
+            </Grid>
+        </Border>
+
+        <!-- Command row -->
+        <Border Grid.Row="2" Classes="band" Padding="14,6">
+            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="4">
+                    <Button Content="Start" Click="OnStart" />
+                    <Button Content="Pause" Click="OnPause" />
+                    <Button Content="Resume" Click="OnResume" />
+                    <Button Content="Cancel" Click="OnCancel" />
+                    <Button Content="Remove" Click="OnRemove" />
+                    <Button Content="Open folder" Click="OnOpenSelectedFolder" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
+                    <Button Content="List" Click="OnViewList" Classes.toggleOn="{Binding IsListView}"
+                            ToolTip.Tip="List of parts" />
+                    <Button Content="Map" Click="OnViewMap" Classes.toggleOn="{Binding IsPartMapView}"
+                            ToolTip.Tip="Part map" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Tuning row -->
+        <Border Grid.Row="3" Classes="band" Padding="18,6">
+            <StackPanel Orientation="Horizontal" Spacing="24" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center"
+                            ToolTip.Tip="How many part files download at the same time. Changes apply to running downloads.">
+                    <TextBlock Classes="muted" Text="Files at once" VerticalAlignment="Center" />
+                    <NumericUpDown Width="110" Minimum="1" Maximum="16" Increment="1" FormatString="0"
+                                   Value="{Binding FilesAtOnce, Mode=TwoWay}" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center"
+                            ToolTip.Tip="Connections for each part file. Files × connections run in all (at most 256).">
+                    <TextBlock Classes="muted" Text="Connections per file" VerticalAlignment="Center" />
+                    <NumericUpDown Width="110" Minimum="1" Maximum="32" Increment="1" FormatString="0"
+                                   Value="{Binding ConnectionsPerFile, Mode=TwoWay}" />
+                </StackPanel>
+                <CheckBox Content="Verify hashes" IsChecked="{Binding VerifyHashes, Mode=TwoWay}"
+                          ToolTip.Tip="Check every part against its SHA-256 from the manifest when the download is done. Also applies to running downloads." />
+                <CheckBox Content="Ignore SSL errors" IsChecked="{Binding IgnoreSsl, Mode=TwoWay}"
+                          ToolTip.Tip="Accept the CDN's certificate without checking it (unsafe). Applies to downloads started after the change." />
+            </StackPanel>
+        </Border>
+
+        <!-- Body -->
+        <Grid Grid.Row="4" ColumnDefinitions="360,Auto,*">
+            <!-- Left: downloads -->
+            <Grid Grid.Column="0" RowDefinitions="Auto,*" Background="{DynamicResource LayerFillColorDefaultBrush}">
+                <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="16,12,14,6">
+                    <TextBlock Grid.Column="0" Classes="sectionHeading" Text="DOWNLOADS" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="muted" Text="{Binding ActiveCountText}" VerticalAlignment="Center" />
+                </Grid>
+                <ListBox Grid.Row="1" x:Name="JobList" Background="Transparent" BorderThickness="0"
+                         ItemsSource="{Binding ListRows}"
+                         SelectedItem="{Binding SelectedListItem, Mode=TwoWay}"
+                         SelectionMode="Multiple"
+                         SelectionChanged="OnJobSelectionChanged"
+                         DoubleTapped="OnJobDoubleTapped">
+                    <ListBox.Styles>
+                        <Style Selector="ListBoxItem">
+                            <Setter Property="IsEnabled" Value="{Binding IsSelectable}" />
+                            <Setter Property="Padding" Value="4,2" />
+                        </Style>
+                        <Style Selector="TextBlock.error">
+                            <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+                        </Style>
+                    </ListBox.Styles>
+                    <ListBox.DataTemplates>
+                        <DataTemplate DataType="vm:GroupHeaderRow">
+                            <StackPanel Orientation="Horizontal" Spacing="6" Margin="4,6,0,2">
+                                <TextBlock Classes="muted" Text="▾" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding Title}" FontWeight="Bold" VerticalAlignment="Center" />
+                                <TextBlock Classes="muted" Text="{Binding CountText}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </DataTemplate>
+                        <DataTemplate DataType="vm:DownloadJobViewModel">
+                            <StackPanel Spacing="5" Margin="8,6">
+                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                <ctrl:SplitProgressBar Height="5" Done="{Binding DonePercent}" Active="{Binding ActivePercent}" />
+                                <TextBlock Classes="muted" Classes.error="{Binding IsError}"
+                                           Text="{Binding InfoLine}" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.DataTemplates>
+                </ListBox>
+            </Grid>
+
+            <GridSplitter Grid.Column="1" Width="1" Background="{DynamicResource ControlStrokeColorDefaultBrush}" />
+
+            <!-- Right: summary + parts -->
+            <DockPanel Grid.Column="2">
+                <Border DockPanel.Dock="Top" Classes="band" Padding="20,8">
+                    <StackPanel Spacing="6">
+                        <TextBlock Classes="muted" Text="{Binding PartsSummaryText}" TextTrimming="CharacterEllipsis" />
+                        <ctrl:SplitProgressBar Height="8" IsVisible="{Binding SelectedJob, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                               Done="{Binding SelectedJob.DonePercent}" Active="{Binding SelectedJob.ActivePercent}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Part list -->
+                <DataGrid x:Name="PieceGrid" IsVisible="{Binding IsListView}"
+                          ItemsSource="{Binding SelectedPieces}"
+                          AutoGenerateColumns="False" CanUserResizeColumns="True"
+                          GridLinesVisibility="Horizontal" IsReadOnly="True"
+                          HeadersVisibility="Column">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="#" Binding="{Binding Number}" Width="54" />
+                        <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="2*" />
+                        <DataGridTextColumn Header="Status" Binding="{Binding StatusText}" Width="130" />
+                        <DataGridTextColumn Header="Size" Binding="{Binding SizeText}" Width="95" />
+                        <DataGridTextColumn Header="Downloaded" Binding="{Binding DownloadedText}" Width="110" />
+                        <DataGridTemplateColumn Header="Progress" Width="1.4*">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate DataType="vm:PieceRowViewModel">
+                                    <Grid ColumnDefinitions="*,Auto" Margin="12,0" VerticalAlignment="Center">
+                                        <ctrl:SplitProgressBar Grid.Column="0" Height="6" VerticalAlignment="Center"
+                                                               Done="{Binding BarDone}" Active="{Binding BarActive}" />
+                                        <TextBlock Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center"
+                                                   Text="{Binding Percent, StringFormat='{}{0:0.0}%'}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn Header="Connections" Binding="{Binding ConnectionsText}" Width="110" />
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <!-- Part map -->
+                <ScrollViewer IsVisible="{Binding IsPartMapView}" HorizontalScrollBarVisibility="Disabled"
+                              VerticalScrollBarVisibility="Auto">
+                    <ctrl:PartMapView x:Name="PartMap" />
+                </ScrollViewer>
+            </DockPanel>
+        </Grid>
+
+        <!-- Status bar -->
+        <Border Grid.Row="5" Background="{DynamicResource LayerFillColorDefaultBrush}"
+                BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="0,1,0,0" Padding="16,5">
+            <Grid ColumnDefinitions="*,Auto,Auto">
+                <TextBlock Grid.Column="0" Classes="muted" Text="{Binding StatusText}" VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis" />
+                <TextBlock Grid.Column="1" Classes="muted" Text="{Binding SummaryText}" VerticalAlignment="Center" Margin="0,0,20,0" />
+                <TextBlock Grid.Column="2" Classes="muted" Text="{Binding VersionText}" VerticalAlignment="Center" />
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

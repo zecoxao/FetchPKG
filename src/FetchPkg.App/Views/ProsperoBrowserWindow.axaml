@@ -1,0 +1,25 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:wv="using:AvaloniaWebView"
+        x:Class="FetchPkg.App.Views.ProsperoBrowserWindow"
+        x:CompileBindings="False"
+        Width="1280" Height="850"
+        WindowStartupLocation="CenterOwner"
+        Icon="/Assets/app.ico"
+        Title="PROSPEROPatches browser">
+
+    <DockPanel>
+        <Border DockPanel.Dock="Top" Classes="band" Padding="8">
+            <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto">
+                <TextBox Grid.Column="0" x:Name="SearchBox" VerticalAlignment="Center"
+                         Watermark="Search by title ID (PPSAxxxxx) or game name" KeyDown="OnSearchKeyDown" />
+                <Button Grid.Column="1" Margin="6,0,0,0" Content="Search" Click="OnSearch" />
+                <Button Grid.Column="2" Margin="6,0,0,0" Content="Find download links" Click="OnCollect" />
+                <Button Grid.Column="3" Margin="6,0,0,0" Content="Home" Click="OnHome" />
+                <Button Grid.Column="4" Margin="6,0,0,0" Content="Close" Click="OnClose" />
+            </Grid>
+        </Border>
+
+        <wv:WebView x:Name="Browser" />
+    </DockPanel>
+</Window>

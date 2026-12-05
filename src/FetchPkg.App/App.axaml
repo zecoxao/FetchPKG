@@ -1,0 +1,24 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="FetchPkg.App.App"
+             RequestedThemeVariant="Light">
+
+    <Application.Resources>
+        <!-- Blue accent, shared by both theme variants; also feeds Fluent's accented controls. -->
+        <Color x:Key="FetchAccent">#1D5FD1</Color>
+        <SolidColorBrush x:Key="FetchAccentBrush" Color="{DynamicResource FetchAccent}" />
+        <Color x:Key="SystemAccentColor">#1D5FD1</Color>
+        <Color x:Key="SystemAccentColorLight1">#3B78E0</Color>
+        <Color x:Key="SystemAccentColorLight2">#5B91EC</Color>
+        <Color x:Key="SystemAccentColorLight3">#86B2F4</Color>
+        <Color x:Key="SystemAccentColorDark1">#164FB0</Color>
+        <Color x:Key="SystemAccentColorDark2">#113F8E</Color>
+        <Color x:Key="SystemAccentColorDark3">#0C2F6C</Color>
+    </Application.Resources>
+
+    <Application.Styles>
+        <FluentTheme />
+        <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml" />
+        <StyleInclude Source="avares://FetchPkg/Styles/App.axaml" />
+    </Application.Styles>
+</Application>
