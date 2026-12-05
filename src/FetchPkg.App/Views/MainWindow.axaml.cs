@@ -39,8 +39,6 @@ public partial class MainWindow : Window
         ActualThemeVariantChanged += (_, _) => InvalidateCustomControls();
     }
 
-    private void InitializeComponent() => AvaloniaXamlLoader.Load(this);
-
     private MainWindowViewModel Vm => (MainWindowViewModel)DataContext!;
 
     private void OnTick()

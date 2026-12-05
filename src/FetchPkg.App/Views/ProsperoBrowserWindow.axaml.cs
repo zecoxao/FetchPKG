@@ -37,8 +37,6 @@ public partial class ProsperoBrowserWindow : Window
         Opened += (_, _) => Navigate(Home);
     }
 
-    private void InitializeComponent() => AvaloniaXamlLoader.Load(this);
-
     /// <summary>Raised when the user chooses one or more Sony package links to add to the queue.</summary>
     public event Action<IReadOnlyList<Uri>>? PackageLinksSelected;
 

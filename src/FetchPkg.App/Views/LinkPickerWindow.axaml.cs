@@ -20,8 +20,6 @@ public partial class LinkPickerWindow : Window
         Grid.ItemsSource = links.ToList();
     }
 
-    private void InitializeComponent() => AvaloniaXamlLoader.Load(this);
-
     private void OnAdd(object? sender, RoutedEventArgs e) => AddSelected();
 
     private void OnRowDoubleTapped(object? sender, Avalonia.Input.TappedEventArgs e) => AddSelected();
